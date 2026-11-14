@@ -1,0 +1,245 @@
+diff --git a/saa716x_budget.c b/saa716x_budget.c
+index f4b7064..af47f4a 100644
+--- a/saa716x_budget.c
++++ b/saa716x_budget.c
+@@ -18,6 +18,8 @@
+ #include "stv090x.h"
+ #include "si2168.h"
+ #include "si2157.h"
++#include "tas2101.h"
++#include "av201x.h"
+ 
+ #define DRIVER_NAME	"SAA716x Budget"
+ 
+@@ -468,10 +470,218 @@ static const struct saa716x_config saa716x_tbs6285_config = {
+ };
+ 
+ 
++/*
++ * TBS 6985: 4x TAS2101 demod + 4x AV2012 tuner. Board code ported from
++ * tbsdtv/linux_media. Subdevice 0x0002 is a later board revision; the old
++ * TBS driver (linux-tbs-drivers) ran it with the same configuration.
++ */
++#define SAA716x_MODEL_TBS6985 "TurboSight TBS 6985 "
++#define SAA716x_DEV_TBS6985   "DVB-S/S2"
++
++static void tbs6985_reset_fe(struct dvb_frontend *fe, int reset_pin)
++{
++	struct i2c_adapter *adapter = tas2101_get_i2c_adapter(fe, 0);
++        struct saa716x_i2c *i2c = i2c_get_adapdata(adapter);
++        struct saa716x_dev *dev = i2c->saa716x;
++
++	/* reset frontend, active low */
++	saa716x_gpio_set_output(dev, reset_pin);
++	saa716x_gpio_write(dev, reset_pin, 0);
++	msleep(60);
++	saa716x_gpio_write(dev, reset_pin, 1);
++	msleep(120);
++}
++
++static void tbs6985_reset_fe0(struct dvb_frontend *fe)
++{
++	tbs6985_reset_fe(fe, 5);
++}
++
++static void tbs6985_reset_fe1(struct dvb_frontend *fe)
++{
++	tbs6985_reset_fe(fe, 2);
++}
++
++static void tbs6985_reset_fe2(struct dvb_frontend *fe)
++{
++	tbs6985_reset_fe(fe, 13);
++}
++
++static void tbs6985_reset_fe3(struct dvb_frontend *fe)
++{
++	tbs6985_reset_fe(fe, 3);
++}
++
++static void tbs6985_lnb_power(struct dvb_frontend *fe,
++	int enpwr_pin, int onoff)
++{
++	struct i2c_adapter *adapter = tas2101_get_i2c_adapter(fe, 0);
++        struct saa716x_i2c *i2c = i2c_get_adapdata(adapter);
++        struct saa716x_dev *dev = i2c->saa716x;
++
++	/* lnb power, active low */
++	saa716x_gpio_set_output(dev, enpwr_pin);
++	if (onoff)
++		saa716x_gpio_write(dev, enpwr_pin, 0);
++	else
++		saa716x_gpio_write(dev, enpwr_pin, 1);
++}
++
++static void tbs6985_lnb0_power(struct dvb_frontend *fe, int onoff)
++{
++	tbs6985_lnb_power(fe, 27, onoff);
++}
++
++static void tbs6985_lnb1_power(struct dvb_frontend *fe, int onoff)
++{
++	tbs6985_lnb_power(fe, 22, onoff);
++}
++
++static void tbs6985_lnb2_power(struct dvb_frontend *fe, int onoff)
++{
++	tbs6985_lnb_power(fe, 19, onoff);
++}
++
++static void tbs6985_lnb3_power(struct dvb_frontend *fe, int onoff)
++{
++	tbs6985_lnb_power(fe, 15, onoff);
++}
++
++#undef TBS6985_TSMODE0
++static struct tas2101_config tbs6985_cfg[] = {
++	{
++		.i2c_address   = 0x60,
++		.id            = ID_TAS2101,
++		.reset_demod   = tbs6985_reset_fe0,
++		.lnb_power     = tbs6985_lnb0_power,
++#ifdef TBS6985_TSMODE0
++		.init          = {0x01, 0x32, 0x65, 0x74, 0xab, 0x98, 0x33},
++#else
++		.init          = {0x0b, 0x8a, 0x65, 0x74, 0xab, 0x98, 0xb1},
++#endif
++		.init2         = 0,
++	},
++	{
++		.i2c_address   = 0x68,
++		.id            = ID_TAS2101,
++		.reset_demod   = tbs6985_reset_fe1,
++		.lnb_power     = tbs6985_lnb1_power,
++#ifdef TBS6985_TSMODE0
++		.init          = {0x10, 0x32, 0x54, 0xb7, 0x86, 0x9a, 0x33},
++#else
++		.init          = {0x0a, 0x8b, 0x54, 0xb7, 0x86, 0x9a, 0xb1},
++#endif
++		.init2         = 0,
++	},
++	{
++		.i2c_address   = 0x60,
++		.id            = ID_TAS2101,
++		.reset_demod   = tbs6985_reset_fe2,
++		.lnb_power     = tbs6985_lnb2_power,
++#ifdef TBS6985_TSMODE0
++		.init          = {0x25, 0x36, 0x40, 0xb1, 0x87, 0x9a, 0x33},
++#else
++		.init          = {0xba, 0x80, 0x40, 0xb1, 0x87, 0x9a, 0xb1},
++#endif
++		.init2         = 0,
++	},
++	{
++		.i2c_address   = 0x68,
++		.id            = ID_TAS2101,
++		.reset_demod   = tbs6985_reset_fe3,
++		.lnb_power     = tbs6985_lnb3_power,
++#ifdef TBS6985_TSMODE0
++		.init          = {0x80, 0xba, 0x21, 0x53, 0x74, 0x96, 0x33},
++#else
++		.init          = {0xba, 0x80, 0x21, 0x53, 0x74, 0x96, 0xb1},
++#endif
++		.init2         = 0,
++	}
++};
++
++static struct av201x_config tbs6985_av201x_cfg = {
++	.i2c_address = 0x63,
++	.id          = ID_AV2012,
++	.xtal_freq   = 27000,		/* kHz */
++};
++
++static int saa716x_tbs6985_frontend_attach(struct saa716x_adapter *adapter,
++					   int count)
++{
++	struct saa716x_dev *dev = adapter->saa716x;
++
++	if (count > 3)
++		goto err;
++
++	adapter->fe = dvb_attach(tas2101_attach, &tbs6985_cfg[count],
++				 &dev->i2c[1 - (count >> 1)].i2c_adapter);
++	if (!adapter->fe)
++		goto err;
++
++	if (!dvb_attach(av201x_attach, adapter->fe, &tbs6985_av201x_cfg,
++			tas2101_get_i2c_adapter(adapter->fe, 2))) {
++		dvb_frontend_detach(adapter->fe);
++		adapter->fe = NULL;
++		pci_err(dev->pdev, "%s frontend %d tuner attach failed",
++			dev->config->model_name, count);
++		goto err;
++	}
++
++	strscpy(adapter->fe->ops.info.name, dev->config->model_name,
++		sizeof(adapter->fe->ops.info.name));
++	strlcat(adapter->fe->ops.info.name, dev->config->dev_type,
++		sizeof(adapter->fe->ops.info.name));
++
++	pci_dbg(dev->pdev, "%s frontend %d attached",
++		dev->config->model_name, count);
++	return 0;
++err:
++	pci_err(dev->pdev, "%s frontend %d attach failed",
++		dev->config->model_name, count);
++	return -ENODEV;
++}
++
++/*
++ * TBS ts_port N is FGPI N here; the matching VP follows the TBS 6285, which
++ * both drivers support (port 0/1/2/3 -> VP 5/6/3/2).
++ */
++static const struct saa716x_config saa716x_tbs6985_config = {
++	.model_name		= SAA716x_MODEL_TBS6985,
++	.dev_type		= SAA716x_DEV_TBS6985,
++	.adapters		= 4,
++	.frontend_attach	= saa716x_tbs6985_frontend_attach,
++	.irq_handler		= saa716x_budget_pci_irq,
++	.i2c_rate		= SAA716x_I2C_RATE_400,
++	.adap_config		= {
++		{
++			/* adapter 0: TBS ts_port 2 */
++			.ts_vp   = 3,
++			.ts_fgpi = 2
++		},
++		{
++			/* adapter 1: TBS ts_port 3 */
++			.ts_vp   = 2,
++			.ts_fgpi = 3
++		},
++		{
++			/* adapter 2: TBS ts_port 0 */
++			.ts_vp   = 5,
++			.ts_fgpi = 0
++		},
++		{
++			/* adapter 3: TBS ts_port 1 */
++			.ts_vp   = 6,
++			.ts_fgpi = 1
++		},
++	},
++};
++
+ static const struct pci_device_id saa716x_budget_pci_table[] = {
+ 	MAKE_ENTRY(TECHNISAT, SKYSTAR2_EXPRESS_HD, SAA7160, &skystar2_express_hd_config),
+ 	MAKE_ENTRY(TURBOSIGHT_TBS6281, TBS6281,    SAA7160, &saa716x_tbs6281_config),
+ 	MAKE_ENTRY(TURBOSIGHT_TBS6285, TBS6285,    SAA7160, &saa716x_tbs6285_config),
++	MAKE_ENTRY(TURBOSIGHT_TBS6985, TBS6985,    SAA7160, &saa716x_tbs6985_config),
++	MAKE_ENTRY(TURBOSIGHT_TBS6985, TBS6985_2,  SAA7160, &saa716x_tbs6985_config),
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(pci, saa716x_budget_pci_table);
+diff --git a/saa716x_budget.h b/saa716x_budget.h
+index 06d46de..de90a56 100644
+--- a/saa716x_budget.h
++++ b/saa716x_budget.h
+@@ -10,5 +10,8 @@
+ #define TBS6281			0x0001
+ #define TURBOSIGHT_TBS6285	0x6285
+ #define TBS6285			0x0001
++#define TURBOSIGHT_TBS6985	0x6985
++#define TBS6985			0x0001
++#define TBS6985_2		0x0002
+ 
+ #endif /* __SAA716x_BUDGET_H */
