@@ -1,3 +1,13 @@
+tbs6985-dkms (0.1.1) unstable; urgency=medium
+
+  * tas2101: wait 200 ms after switching the LNB supply on, so the first
+    DiSEqC command after opening the frontend reaches the switch (port B
+    was ignored and the switch stayed on A).
+  * tas2101: fix operator precedence in the tone burst, which always sent
+    burst A and cleared the 13/18 V selection.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Sat, 14 Nov 2026 23:30:00 +0100
+
 tbs6985-dkms (0.1.0) unstable; urgency=medium
 
   * Initial package: s-moch/linux-saa716x saa716x-7.2 (f933b5a81cd0) with

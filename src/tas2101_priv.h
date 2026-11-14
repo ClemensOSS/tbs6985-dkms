@@ -39,6 +39,9 @@ struct tas2101_priv {
 	struct dvb_frontend fe;
 	const struct tas2101_config *cfg;
 
+	/* LNB supply currently switched on */
+	bool lnb_on;
+
 };
 
 /* demod registers */

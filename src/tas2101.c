@@ -31,6 +31,9 @@
 #include "tas2101.h"
 #include "tas2101_priv.h"
 
+/* LNB supply + DiSEqC switch power-up time */
+#define TAS2101_LNB_POWERUP_MS	200
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 #if IS_ENABLED(CONFIG_I2C_MUX)
 // #define TAS2101_USE_I2C_MUX
@@ -330,23 +333,35 @@ static int tas2101_set_voltage(struct dvb_frontend *fe,
 
 	switch (voltage) {
 		case SEC_VOLTAGE_13:
-			if (priv->cfg->lnb_power)
-				priv->cfg->lnb_power(fe, LNB_ON);
 			ret = tas2101_regmask(priv, LNB_CTRL,
 				0, VSEL13_18);
 			break;
 		case SEC_VOLTAGE_18:
-			if (priv->cfg->lnb_power)
-				priv->cfg->lnb_power(fe, LNB_ON);
 			ret = tas2101_regmask(priv, LNB_CTRL,
 				VSEL13_18, 0);
 			break;
 		default: /* OFF */
 			if (priv->cfg->lnb_power)
 				priv->cfg->lnb_power(fe, LNB_OFF);
-			break;
+			priv->lnb_on = false;
+			return 0;
 	}
-	return ret;
+	if (ret)
+		return ret;
+
+	/*
+	 * dvb-core switches the LNB supply off whenever the frontend is
+	 * closed. Applications send DiSEqC ~15 ms after FE_SET_VOLTAGE, which
+	 * is too early for the supply and a freshly powered switch: the
+	 * command is ignored and the switch stays on port A. Wait for the
+	 * supply to settle when it comes on.
+	 */
+	if (priv->cfg->lnb_power && !priv->lnb_on) {
+		priv->cfg->lnb_power(fe, LNB_ON);
+		priv->lnb_on = true;
+		msleep(TAS2101_LNB_POWERUP_MS);
+	}
+	return 0;
 }
 
 static int tas2101_set_tone(struct dvb_frontend *fe,
@@ -460,7 +475,7 @@ static int tas2101_diseqc_send_burst(struct dvb_frontend *fe,
 
 	/* set tone burst cmd */
 	r = (bck & ~DISEQC_CMD_MASK) |
-		(burst == SEC_MINI_A) ? DISEQC_BURST_A : DISEQC_BURST_B;
+		((burst == SEC_MINI_A) ? DISEQC_BURST_A : DISEQC_BURST_B);
 
 	ret = tas2101_wr(priv, LNB_CTRL, r);
 	if (ret)
