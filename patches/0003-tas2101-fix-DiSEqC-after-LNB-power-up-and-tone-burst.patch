@@ -1,5 +1,5 @@
 diff --git a/tas2101.c b/tas2101.c
-index 051e52e..47f37b0 100644
+index 051e52e..86b5aa6 100644
 --- a/tas2101.c
 +++ b/tas2101.c
 @@ -31,6 +31,12 @@
@@ -7,10 +7,10 @@ index 051e52e..47f37b0 100644
  #include "tas2101_priv.h"
  
 +/* LNB supply + DiSEqC switch power-up time */
-+static unsigned int lnb_powerup_ms = 200;
++static unsigned int lnb_powerup_ms = 50;
 +module_param(lnb_powerup_ms, uint, 0644);
 +MODULE_PARM_DESC(lnb_powerup_ms,
-+	"wait after switching the LNB supply on, before DiSEqC (ms, default 200)");
++	"wait after switching the LNB supply on, before DiSEqC (ms, default 50)");
 +
  #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
  #if IS_ENABLED(CONFIG_I2C_MUX)

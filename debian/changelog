@@ -1,3 +1,10 @@
+tbs6985-dkms (0.1.3) unstable; urgency=medium
+
+  * tas2101: default lnb_powerup_ms to 50 ms. Measured on a TBS 6985 with a
+    DiSEqC 1.0 switch: 30 ms 0/15, 35 ms 14/15, 40 ms 15/15.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Sun, 15 Nov 2026 01:00:00 +0100
+
 tbs6985-dkms (0.1.2) unstable; urgency=medium
 
   * tas2101: make the LNB power-up wait a module parameter
