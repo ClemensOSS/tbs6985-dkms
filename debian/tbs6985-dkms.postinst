@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+# Same as what dh_dkms generates.
+DKMS_NAME=tbs6985
+DKMS_VERSION=#VERSION#
+case "$1" in
+configure)
+	/usr/lib/dkms/common.postinst "$DKMS_NAME" "$DKMS_VERSION" "" "" "$2"
+	;;
+esac
+#DEBHELPER#
+exit 0

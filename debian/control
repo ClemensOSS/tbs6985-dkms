@@ -1,0 +1,18 @@
+Source: tbs6985-dkms
+Section: kernel
+Priority: optional
+Maintainer: ClemensOSS <opentvviewer@protonmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: tbs6985-dkms
+Architecture: all
+Depends: dkms (>= 3), ${misc:Depends}
+Recommends: linux-headers-amd64 | linux-headers-generic
+Description: DKMS driver for the TBS 6985 quad DVB-S/S2 PCIe card
+ Kernel modules for the TurboSight TBS 6985 (NXP SAA7160 bridge, 4x TAS2101
+ demodulator, 4x AV2012 tuner): saa716x_core, saa716x_budget, tas2101 and
+ av201x. Built by DKMS against the kernel's own dvb-core, so it coexists
+ with in-kernel and other DKMS DVB drivers. Modules are rebuilt and signed
+ automatically on kernel updates.

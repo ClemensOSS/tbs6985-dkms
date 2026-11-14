@@ -1,0 +1,7 @@
+tbs6985-dkms (0.1.0) unstable; urgency=medium
+
+  * Initial package: s-moch/linux-saa716x saa716x-7.2 (f933b5a81cd0) with
+    TBS 6985 board support and tas2101/av201x from tbsdtv/linux_media
+    (2ce787de9f6e). Claims PCI subsystems 6985:0001 and 6985:0002.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Sat, 14 Nov 2026 22:30:00 +0100

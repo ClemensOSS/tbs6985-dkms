@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+VERSION := $(shell dpkg-parsechangelog -SVersion)
+PKGDIR  := debian/tbs6985-dkms
+
+%:
+	dh $@
+
+override_dh_auto_build override_dh_auto_test override_dh_auto_clean:
+
+override_dh_auto_install:
+	dkms/stage.sh $(PKGDIR)/usr/src/tbs6985-$(VERSION) $(VERSION)
+
+override_dh_installdeb:
+	dh_installdeb
+	sed -i 's/#VERSION#/$(VERSION)/' $(PKGDIR)/DEBIAN/postinst $(PKGDIR)/DEBIAN/prerm

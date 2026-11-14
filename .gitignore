@@ -7,3 +7,9 @@ src/modules.order
 src/Kbuild
 src/.tmp*
 build/
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/*.debhelper.log
+debian/*.substvars
+debian/tbs6985-dkms/
