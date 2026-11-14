@@ -1,0 +1,18 @@
+# DKMS package for the TBS 6985 quad DVB-S/S2 card (SAA7160 + 4x TAS2101 +
+# 4x AV2012). Uses the kernel's own dvb-core, so it coexists with in-kernel
+# and other DKMS DVB drivers.
+PACKAGE_NAME="tbs6985"
+PACKAGE_VERSION="@VERSION@"
+AUTOINSTALL="yes"
+
+MAKE[0]="make -j$(nproc) -C ${kernel_source_dir} M=${dkms_tree}/${PACKAGE_NAME}/${PACKAGE_VERSION}/build modules"
+CLEAN="make -C ${kernel_source_dir} M=${dkms_tree}/${PACKAGE_NAME}/${PACKAGE_VERSION}/build clean"
+
+BUILT_MODULE_NAME[0]="saa716x_core"
+BUILT_MODULE_NAME[1]="saa716x_budget"
+BUILT_MODULE_NAME[2]="tas2101"
+BUILT_MODULE_NAME[3]="av201x"
+DEST_MODULE_LOCATION[0]="/updates/dkms"
+DEST_MODULE_LOCATION[1]="/updates/dkms"
+DEST_MODULE_LOCATION[2]="/updates/dkms"
+DEST_MODULE_LOCATION[3]="/updates/dkms"

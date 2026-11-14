@@ -1,0 +1,9 @@
+src/*.o
+src/*.ko
+src/*.mod*
+src/.*.cmd
+src/Module.symvers
+src/modules.order
+src/Kbuild
+src/.tmp*
+build/

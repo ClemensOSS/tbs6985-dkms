@@ -1,0 +1,12 @@
+# TBS 6985: saa716x bridge (s-moch) + TBS tas2101 demod / av201x tuner.
+# Built against the running kernel's own dvb-core.
+obj-m := saa716x_core.o saa716x_budget.o tas2101.o av201x.o
+
+saa716x_core-y := saa716x_pci.o saa716x_i2c.o saa716x_cgu.o saa716x_dma.o \
+		  saa716x_vip.o saa716x_boot.o saa716x_fgpi.o saa716x_adap.o \
+		  saa716x_gpio.o
+
+# The out-of-tree frontends have no Kconfig symbol in the kernel; define
+# them so IS_REACHABLE() in their headers resolves to the real functions.
+ccflags-y := -I$(src) -DCONFIG_DVB_TAS2101_MODULE=1 \
+	     -DCONFIG_MEDIA_TUNER_AV201X_MODULE=1
