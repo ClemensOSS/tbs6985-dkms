@@ -32,7 +32,10 @@
 #include "tas2101_priv.h"
 
 /* LNB supply + DiSEqC switch power-up time */
-#define TAS2101_LNB_POWERUP_MS	200
+static unsigned int lnb_powerup_ms = 200;
+module_param(lnb_powerup_ms, uint, 0644);
+MODULE_PARM_DESC(lnb_powerup_ms,
+	"wait after switching the LNB supply on, before DiSEqC (ms, default 200)");
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
 #if IS_ENABLED(CONFIG_I2C_MUX)
@@ -359,7 +362,8 @@ static int tas2101_set_voltage(struct dvb_frontend *fe,
 	if (priv->cfg->lnb_power && !priv->lnb_on) {
 		priv->cfg->lnb_power(fe, LNB_ON);
 		priv->lnb_on = true;
-		msleep(TAS2101_LNB_POWERUP_MS);
+		if (lnb_powerup_ms)
+			msleep(lnb_powerup_ms);
 	}
 	return 0;
 }

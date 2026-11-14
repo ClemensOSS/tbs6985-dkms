@@ -1,3 +1,11 @@
+tbs6985-dkms (0.1.2) unstable; urgency=medium
+
+  * tas2101: make the LNB power-up wait a module parameter
+    (lnb_powerup_ms, default 200), writable at runtime for testing.
+  * Add tools/diseqc-delay-test.sh to find the shortest working delay.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Sun, 15 Nov 2026 00:15:00 +0100
+
 tbs6985-dkms (0.1.1) unstable; urgency=medium
 
   * tas2101: wait 200 ms after switching the LNB supply on, so the first

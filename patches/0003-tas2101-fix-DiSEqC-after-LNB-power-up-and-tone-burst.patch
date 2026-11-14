@@ -1,18 +1,21 @@
 diff --git a/tas2101.c b/tas2101.c
-index 051e52e..b108506 100644
+index 051e52e..47f37b0 100644
 --- a/tas2101.c
 +++ b/tas2101.c
-@@ -31,6 +31,9 @@
+@@ -31,6 +31,12 @@
  #include "tas2101.h"
  #include "tas2101_priv.h"
  
 +/* LNB supply + DiSEqC switch power-up time */
-+#define TAS2101_LNB_POWERUP_MS	200
++static unsigned int lnb_powerup_ms = 200;
++module_param(lnb_powerup_ms, uint, 0644);
++MODULE_PARM_DESC(lnb_powerup_ms,
++	"wait after switching the LNB supply on, before DiSEqC (ms, default 200)");
 +
  #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 7, 0)
  #if IS_ENABLED(CONFIG_I2C_MUX)
  // #define TAS2101_USE_I2C_MUX
-@@ -330,23 +333,35 @@ static int tas2101_set_voltage(struct dvb_frontend *fe,
+@@ -330,23 +336,36 @@ static int tas2101_set_voltage(struct dvb_frontend *fe,
  
  	switch (voltage) {
  		case SEC_VOLTAGE_13:
@@ -48,13 +51,14 @@ index 051e52e..b108506 100644
 +	if (priv->cfg->lnb_power && !priv->lnb_on) {
 +		priv->cfg->lnb_power(fe, LNB_ON);
 +		priv->lnb_on = true;
-+		msleep(TAS2101_LNB_POWERUP_MS);
++		if (lnb_powerup_ms)
++			msleep(lnb_powerup_ms);
 +	}
 +	return 0;
  }
  
  static int tas2101_set_tone(struct dvb_frontend *fe,
-@@ -460,7 +475,7 @@ static int tas2101_diseqc_send_burst(struct dvb_frontend *fe,
+@@ -460,7 +479,7 @@ static int tas2101_diseqc_send_burst(struct dvb_frontend *fe,
  
  	/* set tone burst cmd */
  	r = (bck & ~DISEQC_CMD_MASK) |
