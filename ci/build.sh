@@ -81,13 +81,16 @@ grep -q '^builder:' /etc/subuid ||
 work=/home/builder/build
 rm -rf "$work"
 mkdir -p "$work"
+# The chroot is the container's release; label the .changes with the
+# changelog's distribution, the package itself does not depend on it.
+CHANGES_DIST=$(dpkg-parsechangelog -SDistribution)
 dpkg-source -b . > /dev/null
 mv "../tbs6985-dkms_$VERSION.dsc" "../tbs6985-dkms_$VERSION.tar.xz" "$work/"
 chown -R builder: "$work"
 runuser -u builder -- mmdebstrap -q --variant=buildd --mode=unshare \
 	"$DIST" /home/builder/chroot.tar
 runuser -u builder -- sh -c "cd '$work' && sbuild --nolog \
-	--chroot-mode=unshare --chroot=/home/builder/chroot.tar --dist='$DIST' \
+	--chroot-mode=unshare --chroot=/home/builder/chroot.tar --dist='$CHANGES_DIST' \
 	--arch-all --no-run-lintian --no-run-piuparts --no-run-autopkgtest \
 	tbs6985-dkms_$VERSION.dsc"
 mkdir -p out

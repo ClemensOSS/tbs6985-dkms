@@ -1,9 +1,54 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tbs6985-dkms
-Source: https://github.com/s-moch/linux-saa716x https://github.com/tbsdtv/linux_media
+Upstream-Contact: ClemensOSS <opentvviewer@protonmail.com>
+Source: https://github.com/ClemensOSS/tbs6985-dkms
+Comment: src/ is generated from https://github.com/s-moch/linux-saa716x and
+ https://github.com/tbsdtv/linux_media (the commits are in src/SOURCES),
+ with the changes in patches/ applied.
 
 Files: *
-Copyright: Manu Abraham, Soeren Moch, TurboSight (TBS) and contributors
+Copyright: 2026 ClemensOSS <opentvviewer@protonmail.com>
 License: GPL-2+
+
+Files: src/saa716x_*
+Copyright: Manu Abraham <abraham.manu@gmail.com>
+           Soeren Moch and other contributors
+Comment: These files carry no copyright notices; the holders are taken from
+ MODULE_AUTHOR and the history of s-moch/linux-saa716x.
+License: GPL-2+
+
+Files: src/stv090x.h src/stv6110x.h
+Copyright: Manu Abraham <abraham.manu@gmail.com>
+           ST Microelectronics
+License: GPL-2+
+
+Files: src/isl6423.h
+Copyright: Manu Abraham <abraham.manu@gmail.com>
+License: GPL-2+
+
+Files: src/si2157.h src/si2168.h
+Copyright: 2014 Antti Palosaari <crope@iki.fi>
+License: GPL-2+
+
+Files: src/tda1004x.h
+Copyright: 2004 Andrew de Quincey
+License: GPL-2+
+
+Files: src/tda827x.h
+Copyright: 2005 Hartmut Hackmann
+           2007 Michael Krufky
+License: GPL-2+
+
+Files: src/tas2101.c src/tas2101.h src/tas2101_priv.h
+       src/av201x.c src/av201x.h src/av201x_priv.h
+Copyright: 2014 Luis Alves <ljalvs@gmail.com>
+License: GPL-2+
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
  On Debian systems the full text of the GNU General Public License
  version 2 is in /usr/share/common-licenses/GPL-2.
