@@ -1,3 +1,13 @@
+tbs6985-dkms (0.1.5) unstable; urgency=medium
+
+  * av201x: add suspend/resume tuner ops that open the demod's I2C gate.
+    dvb_frontend_suspend()/resume() call the tuner without it, so the tuner
+    sleep (NACK) and re-init (timeouts, "frontend N resume failed: -110")
+    failed. Unused tuners are skipped on suspend and put back to sleep
+    after resume.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Wed, 09 Dec 2026 13:00:00 +0100
+
 tbs6985-dkms (0.1.4) unstable; urgency=medium
 
   * Restore the card after system suspend: the driver had no PM callbacks,

@@ -119,7 +119,7 @@ static void av201x_release(struct dvb_frontend *fe)
 	fe->tuner_priv = NULL;
 }
 
-static int av201x_init(struct dvb_frontend *fe)
+static int av201x_hwinit(struct dvb_frontend *fe)
 {
 	struct av201x_priv *priv = fe->tuner_priv;
 	int ret;
@@ -152,7 +152,15 @@ static int av201x_init(struct dvb_frontend *fe)
 	return ret;
 }
 
-static int av201x_sleep(struct dvb_frontend *fe)
+static int av201x_init(struct dvb_frontend *fe)
+{
+	struct av201x_priv *priv = fe->tuner_priv;
+
+	priv->sleeping = false;
+	return av201x_hwinit(fe);
+}
+
+static int av201x_hwsleep(struct dvb_frontend *fe)
 {
 	struct av201x_priv *priv = fe->tuner_priv;
 	int ret;
@@ -161,6 +169,53 @@ static int av201x_sleep(struct dvb_frontend *fe)
 	ret = av201x_regmask(priv, REG_TUNER_CTRL, AV201X_SLEEP, 0);
 	if (ret)
 		dev_dbg(&priv->i2c->dev, "%s() failed\n", __func__);
+	return ret;
+}
+
+static int av201x_sleep(struct dvb_frontend *fe)
+{
+	struct av201x_priv *priv = fe->tuner_priv;
+
+	priv->sleeping = true;
+	return av201x_hwsleep(fe);
+}
+
+/*
+ * System sleep. The tuner sits behind the demod's I2C gate; dvb-core opens
+ * the gate around .init/.sleep on open/close, but dvb_frontend_suspend() and
+ * dvb_frontend_resume() call the tuner ops without it, so do it here.
+ */
+static void av201x_gate(struct dvb_frontend *fe, int enable)
+{
+	if (fe->ops.i2c_gate_ctrl)
+		fe->ops.i2c_gate_ctrl(fe, enable);
+}
+
+static int av201x_suspend(struct dvb_frontend *fe)
+{
+	struct av201x_priv *priv = fe->tuner_priv;
+	int ret;
+
+	if (priv->sleeping)
+		return 0;
+
+	av201x_gate(fe, 1);
+	ret = av201x_hwsleep(fe);
+	av201x_gate(fe, 0);
+	return ret;
+}
+
+/* the tuner lost power: re-init it, and put it back to sleep if unused */
+static int av201x_resume(struct dvb_frontend *fe)
+{
+	struct av201x_priv *priv = fe->tuner_priv;
+	int ret;
+
+	av201x_gate(fe, 1);
+	ret = av201x_hwinit(fe);
+	if (!ret && priv->sleeping)
+		ret = av201x_hwsleep(fe);
+	av201x_gate(fe, 0);
 	return ret;
 }
 
@@ -267,6 +322,8 @@ static const struct dvb_tuner_ops av201x_tuner_ops = {
 
 	.init = av201x_init,
 	.sleep = av201x_sleep,
+	.suspend = av201x_suspend,
+	.resume = av201x_resume,
 	.set_params = av201x_set_params,
 	.get_rf_strength = av201x_get_rf_strength,
 };
@@ -284,6 +341,7 @@ struct dvb_frontend *av201x_attach(struct dvb_frontend *fe,
 
 	priv->cfg = cfg;
 	priv->i2c = i2c;
+	priv->sleeping = true;
 
 	dev_info(&priv->i2c->dev,
 		"%s: Airoha Technology AV201x successfully attached\n",

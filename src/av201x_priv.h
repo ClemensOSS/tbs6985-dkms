@@ -24,6 +24,8 @@
 struct av201x_priv {
 	struct av201x_config *cfg;
 	struct i2c_adapter *i2c;
+	/* put to sleep by dvb-core, or never initialized */
+	bool sleeping;
 };
 
 enum av201x_regs_addr {
