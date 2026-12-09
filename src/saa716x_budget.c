@@ -95,6 +95,33 @@ static void saa716x_budget_pci_remove(struct pci_dev *pdev)
 	kfree(saa716x);
 }
 
+/*
+ * The PCI core saves/restores the config space and the MSI setup. Everything
+ * behind BAR0 (clocks, I2C, GPIO, TS routing, DMA) and the frontends are reset
+ * by the power loss in suspend and have to be programmed again, as in probe.
+ */
+static int saa716x_budget_suspend(struct device *dev)
+{
+	struct saa716x_dev *saa716x = dev_get_drvdata(dev);
+
+	saa716x_dvb_suspend(saa716x);
+	return 0;
+}
+
+static int saa716x_budget_resume(struct device *dev)
+{
+	struct saa716x_dev *saa716x = dev_get_drvdata(dev);
+
+	saa716x_cgu_init(saa716x);
+	saa716x_jetpack_init(saa716x);
+	saa716x_i2c_resume(saa716x);
+	saa716x_dvb_resume(saa716x);
+	return 0;
+}
+
+static DEFINE_SIMPLE_DEV_PM_OPS(saa716x_budget_pm_ops,
+				saa716x_budget_suspend, saa716x_budget_resume);
+
 static irqreturn_t saa716x_budget_pci_irq(int irq, void *dev_id)
 {
 	struct saa716x_dev *saa716x	= (struct saa716x_dev *) dev_id;
@@ -691,6 +718,7 @@ static struct pci_driver saa716x_budget_pci_driver = {
 	.id_table		= saa716x_budget_pci_table,
 	.probe			= saa716x_budget_pci_probe,
 	.remove			= saa716x_budget_pci_remove,
+	.driver.pm		= pm_sleep_ptr(&saa716x_budget_pm_ops),
 };
 
 static int __init saa716x_budget_init(void)

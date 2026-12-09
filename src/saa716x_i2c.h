@@ -34,5 +34,6 @@ struct saa716x_i2c {
 
 extern int saa716x_i2c_init(struct saa716x_dev *saa716x);
 extern void saa716x_i2c_exit(struct saa716x_dev *saa716x);
+extern void saa716x_i2c_resume(struct saa716x_dev *saa716x);
 
 #endif /* __SAA716x_I2C_H */

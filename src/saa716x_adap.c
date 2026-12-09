@@ -142,6 +142,17 @@ static void saa716x_demux_worker(struct work_struct *w)
 	} while (write_index != fgpi_entry->read_index);
 }
 
+/* Route adapter i's video port to its FGPI */
+static void saa716x_dvb_route(struct saa716x_dev *saa716x, int i)
+{
+	struct saa716x_config *config = saa716x->config;
+
+	SAA716x_EPWR(GREG, GREG_FGPI_CTRL,
+		SAA716x_EPRD(GREG, GREG_FGPI_CTRL) |
+		(GREG_FGPI_CTRL_SEL(config->adap_config[i].ts_vp) <<
+		 (config->adap_config[i].ts_fgpi * 3)));
+}
+
 int saa716x_dvb_init(struct saa716x_dev *saa716x)
 {
 	struct saa716x_adapter *saa716x_adap = saa716x->saa716x_adap;
@@ -254,10 +265,7 @@ int saa716x_dvb_init(struct saa716x_dev *saa716x)
 		}
 
 		/* assign video port to fgpi */
-		SAA716x_EPWR(GREG, GREG_FGPI_CTRL,
-			SAA716x_EPRD(GREG, GREG_FGPI_CTRL) |
-			(GREG_FGPI_CTRL_SEL(config->adap_config[i].ts_vp) <<
-			 (config->adap_config[i].ts_fgpi * 3)));
+		saa716x_dvb_route(saa716x, i);
 
 		saa716x_fgpi_init(saa716x, config->adap_config[i].ts_fgpi,
 				  SAA716X_TS_DMA_BUF_SIZE,
@@ -288,6 +296,65 @@ err0:
 	return result;
 }
 EXPORT_SYMBOL(saa716x_dvb_init);
+
+/*
+ * System sleep. The card loses power in suspend, so the bridge registers,
+ * the demods and their GPIO lines all come back in their reset state.
+ * Stop the running streams here; saa716x_dvb_resume() restarts them once
+ * the bridge itself has been re-initialized.
+ */
+void saa716x_dvb_suspend(struct saa716x_dev *saa716x)
+{
+	struct saa716x_adapter *adap;
+	int i, ret;
+
+	for (i = 0; i < saa716x->config->adapters; i++) {
+		adap = &saa716x->saa716x_adap[i];
+
+		if (adap->feeds)
+			saa716x_dma_stop(saa716x, i);
+		cancel_work_sync(
+		  &saa716x->fgpi[saa716x->config->adap_config[i].ts_fgpi].bh_work);
+
+		if (adap->fe) {
+			ret = dvb_frontend_suspend(adap->fe);
+			if (ret)
+				pci_warn(saa716x->pdev,
+					 "frontend %d suspend failed: %d",
+					 i, ret);
+		}
+	}
+}
+EXPORT_SYMBOL(saa716x_dvb_suspend);
+
+void saa716x_dvb_resume(struct saa716x_dev *saa716x)
+{
+	struct saa716x_adapter *adap;
+	int i, ret;
+
+	/* same setup as saa716x_dvb_init() */
+	SAA716x_EPWR(GREG, GREG_VI_CTRL, 0x2C688000);
+	SAA716x_EPWR(GREG, GREG_FGPI_CTRL, 0);
+	for (i = 0; i < saa716x->config->adapters; i++)
+		saa716x_dvb_route(saa716x, i);
+
+	for (i = 0; i < saa716x->config->adapters; i++) {
+		adap = &saa716x->saa716x_adap[i];
+
+		/* re-inits demod + tuner, restores tone/voltage, retunes */
+		if (adap->fe) {
+			ret = dvb_frontend_resume(adap->fe);
+			if (ret)
+				pci_warn(saa716x->pdev,
+					 "frontend %d resume failed: %d",
+					 i, ret);
+		}
+
+		if (adap->feeds)
+			saa716x_dma_start(saa716x, i);
+	}
+}
+EXPORT_SYMBOL(saa716x_dvb_resume);
 
 void saa716x_dvb_exit(struct saa716x_dev *saa716x)
 {

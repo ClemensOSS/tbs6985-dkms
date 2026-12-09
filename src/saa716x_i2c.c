@@ -328,6 +328,21 @@ int saa716x_i2c_init(struct saa716x_dev *saa716x)
 }
 EXPORT_SYMBOL_GPL(saa716x_i2c_init);
 
+/* Reprogram both I2C cores after the bridge lost power (resume) */
+void saa716x_i2c_resume(struct saa716x_dev *saa716x)
+{
+	struct saa716x_i2c *i2c;
+	int i;
+
+	for (i = 0; i < SAA716x_I2C_ADAPTERS; i++) {
+		i2c = &saa716x->i2c[i];
+		mutex_lock(&i2c->i2c_lock);
+		saa716x_i2c_hwinit(i2c);
+		mutex_unlock(&i2c->i2c_lock);
+	}
+}
+EXPORT_SYMBOL_GPL(saa716x_i2c_resume);
+
 void saa716x_i2c_exit(struct saa716x_dev *saa716x)
 {
 	struct saa716x_i2c *i2c	= saa716x->i2c;
