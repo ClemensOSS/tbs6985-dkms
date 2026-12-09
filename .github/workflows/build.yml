@@ -1,0 +1,84 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  schedule:
+    # weekly: catch a new Debian backports kernel or upstream change that
+    # breaks the build
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target.name }}, upstream ${{ matrix.upstream }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - id: stable
+            name: Debian stable, backports kernel
+            image: debian:trixie
+            kernel-suite: trixie-backports
+        # "pinned": the upstream commits in src/SOURCES (must reproduce the
+        # committed src/). "latest": the newest upstream commits, on the
+        # weekly and manual runs only.
+        upstream: >-
+          ${{ fromJSON((github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch') &&
+          '["pinned", "latest"]' || '["pinned"]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build in ${{ matrix.target.image }}
+        run: |
+          # sbuild's unshare mode needs unprivileged user namespaces, which
+          # the Ubuntu runner restricts
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          docker run --rm --privileged -v "$PWD":/src -w /src \
+            ${{ matrix.target.image }} \
+            sh ci/build.sh ${{ matrix.target.kernel-suite }} ${{ matrix.upstream }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tbs6985-dkms-${{ matrix.target.id }}-${{ matrix.upstream }}
+          path: out/
+          if-no-files-found: error
+
+  # On a v<version> tag: attach the package to the GitHub release, creating
+  # the release from the newest debian/changelog entry if it does not exist.
+  # The .deb is architecture-independent; the stable, pinned build's is used.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tbs6985-dkms-stable-pinned
+          path: out
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          deb=out/tbs6985-dkms_${TAG#v}_all.deb
+          if [ ! -f "$deb" ]; then
+            echo "tag $TAG does not match the package version:" out/*.deb >&2
+            exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$deb" --clobber
+          else
+            gh release create "$TAG" "$deb" --title "tbs6985-dkms ${TAG#v}" \
+              --notes-file out/release-notes.md
+          fi
