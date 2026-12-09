@@ -1,3 +1,14 @@
+tbs6985-dkms (0.1.6) unstable; urgency=medium
+
+  * Follow s-moch's saa716x-7.3 branch, matching the 7.3 backports kernel;
+    the driver sources are unchanged.
+  * debian/copyright: list the upstream copyright notices file by file.
+  * First release built by CI: sbuild in a clean trixie chroot, with the
+    modules built against the trixie-backports kernel; testing and unstable
+    are built in CI too, but untested on hardware.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Wed, 09 Dec 2026 12:06:17 +0100
+
 tbs6985-dkms (0.1.5) unstable; urgency=medium
 
   * av201x: add suspend/resume tuner ops that open the demod's I2C gate.

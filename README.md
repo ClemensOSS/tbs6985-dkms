@@ -322,12 +322,13 @@ systems needs someone to keep it working.
 ## AI usage
 
 All modifications and additions in this repository were made with an AI
-coding assistant (Claude, by Anthropic, in Claude Code): the patches in
-`patches/`, the packaging, the scripts, CI and this documentation. The
-maintainer directed the work and tested the results on a TBS 6985. The
+coding assistant (Claude Opus 5.5, by Anthropic, in Claude Code): the
+patches in `patches/`, the packaging, the scripts, CI and this
+documentation. The maintainer directed the work and tested the results on a
+TBS 6985. The
 upstream sources in `src/` come from the projects named above; only the
-changes in `patches/` are AI-written. Commits made with the assistant carry
-a `Co-Authored-By: Claude` trailer.
+changes in `patches/` are AI-written. Each commit names the model in its
+`Co-Authored-By:` trailer.
 
 ## Known gaps
 
