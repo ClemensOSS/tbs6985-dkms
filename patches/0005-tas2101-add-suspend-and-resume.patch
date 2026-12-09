@@ -1,0 +1,120 @@
+diff --git a/tas2101.c b/tas2101.c
+index 86b5aa6..916244b 100644
+--- a/tas2101.c
++++ b/tas2101.c
+@@ -349,6 +349,13 @@ static int tas2101_set_voltage(struct dvb_frontend *fe,
+ 			priv->lnb_on = false;
+ 			return 0;
+ 	}
++
++	/*
++	 * dvb_frontend_resume() restores the last voltage even when the
++	 * frontend is closed; keep an unused LNB unpowered.
++	 */
++	if (priv->sleeping)
++		return 0;
+ 	if (ret)
+ 		return ret;
+ 
+@@ -594,6 +601,7 @@ struct dvb_frontend *tas2101_attach(const struct tas2101_config *cfg,
+ 	priv->cfg = cfg;
+ 	priv->i2c = i2c;
+ 	priv->i2c_ch = 0;
++	priv->sleeping = true;
+ 
+ #ifdef TAS2101_USE_I2C_MUX
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 7, 0)
+@@ -670,7 +678,7 @@ err:
+ }
+ EXPORT_SYMBOL_GPL(tas2101_attach);
+ 
+-static int tas2101_initfe(struct dvb_frontend *fe)
++static int tas2101_hwinit(struct dvb_frontend *fe)
+ {
+ 	struct tas2101_priv *priv = fe->demodulator_priv;
+ 	struct tas2101_regtable *t;
+@@ -722,13 +730,62 @@ static int tas2101_initfe(struct dvb_frontend *fe)
+ 	return 0;
+ }
+ 
++static int tas2101_initfe(struct dvb_frontend *fe)
++{
++	struct tas2101_priv *priv = fe->demodulator_priv;
++
++	priv->sleeping = false;
++	return tas2101_hwinit(fe);
++}
++
+ static int tas2101_sleep(struct dvb_frontend *fe)
+ {
+ 	struct tas2101_priv *priv = fe->demodulator_priv;
+ 	dev_dbg(&priv->i2c->dev, "%s()\n", __func__);
++	priv->sleeping = true;
++	return 0;
++}
++
++/*
++ * System sleep: the card loses power, so the demod forgets its setup and
++ * the LNB supply goes off. Unlike .sleep, these keep priv->sleeping as is.
++ */
++static int tas2101_suspend(struct dvb_frontend *fe)
++{
++	struct tas2101_priv *priv = fe->demodulator_priv;
++
++	dev_dbg(&priv->i2c->dev, "%s()\n", __func__);
++	if (priv->cfg->lnb_power)
++		priv->cfg->lnb_power(fe, LNB_OFF);
++	priv->lnb_on = false;
+ 	return 0;
+ }
+ 
++static int tas2101_resume(struct dvb_frontend *fe)
++{
++	struct tas2101_priv *priv = fe->demodulator_priv;
++
++	dev_dbg(&priv->i2c->dev, "%s()\n", __func__);
++
++	/* bring the demod out of reset again, as in tas2101_attach() */
++	if (priv->cfg->reset_demod) {
++		priv->cfg->reset_demod(fe);
++		msleep(100);
++	}
++	priv->i2c_ch = 0;
++
++	/*
++	 * The bridge GPIOs are back at their defaults: switch the supply off
++	 * explicitly, dvb_frontend_resume() then powers it up again through
++	 * tas2101_set_voltage(), with the power-up wait.
++	 */
++	if (priv->cfg->lnb_power)
++		priv->cfg->lnb_power(fe, LNB_OFF);
++	priv->lnb_on = false;
++
++	return tas2101_hwinit(fe);
++}
++
+ static int tas2101_set_frontend(struct dvb_frontend *fe)
+ {
+ 	struct tas2101_priv *priv = fe->demodulator_priv;
+@@ -907,6 +964,8 @@ static struct dvb_frontend_ops tas2101_ops = {
+ 
+ 	.init = tas2101_initfe,
+ 	.sleep = tas2101_sleep,
++	.suspend = tas2101_suspend,
++	.resume = tas2101_resume,
+ #ifndef TAS2101_USE_I2C_MUX
+ 	.i2c_gate_ctrl = tas2101_i2c_gate_ctrl,
+ #endif
+diff --git a/tas2101_priv.h b/tas2101_priv.h
+index b513f6d..d165f7f 100644
+--- a/tas2101_priv.h
++++ b/tas2101_priv.h
+@@ -41,6 +41,8 @@ struct tas2101_priv {
+ 
+ 	/* LNB supply currently switched on */
+ 	bool lnb_on;
++	/* not in use: put to sleep by dvb-core, or never opened */
++	bool sleeping;
+ 
+ };
+ 

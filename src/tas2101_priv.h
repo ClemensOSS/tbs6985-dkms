@@ -41,6 +41,8 @@ struct tas2101_priv {
 
 	/* LNB supply currently switched on */
 	bool lnb_on;
+	/* not in use: put to sleep by dvb-core, or never opened */
+	bool sleeping;
 
 };
 

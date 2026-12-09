@@ -1,3 +1,16 @@
+tbs6985-dkms (0.1.4) unstable; urgency=medium
+
+  * Restore the card after system suspend: the driver had no PM callbacks,
+    so after resume the bridge (clocks, I2C, GPIO, TS routing) and the
+    demods stayed in their power-on reset state and nothing worked.
+    - saa716x: suspend stops running DMA and suspends the frontends; resume
+      redoes the probe-time hardware init, resumes the frontends (retune)
+      and restarts the streams that were running.
+    - tas2101: add suspend/resume ops that reset and re-init the demod and
+      re-power the LNB supply only for frontends that are in use.
+
+ -- ClemensOSS <opentvviewer@protonmail.com>  Wed, 09 Dec 2026 12:00:00 +0100
+
 tbs6985-dkms (0.1.3) unstable; urgency=medium
 
   * tas2101: default lnb_powerup_ms to 50 ms. Measured on a TBS 6985 with a
