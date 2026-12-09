@@ -1,8 +1,9 @@
 #!/bin/sh
-# CI build. Run as root in a privileged Debian container (sbuild needs user
-# namespaces), from a scratch checkout of the repository:
+# CI build. Run as root in a privileged Debian container with a tty (sbuild
+# needs user namespaces and /dev/console),
+# from a scratch checkout of the repository:
 #
-#   docker run --rm --privileged -v "$PWD":/src -w /src debian:trixie \
+#   docker run --rm -t --privileged -v "$PWD":/src -w /src debian:trixie \
 #       sh ci/build.sh [KERNEL_SUITE [pinned|latest]]
 #
 # KERNEL_SUITE is the apt suite to take the kernel headers from, e.g.
@@ -39,7 +40,7 @@ EOF
 fi
 apt-get update -q
 apt-get install -y -q --no-install-recommends \
-	ca-certificates git patch dpkg-dev sbuild mmdebstrap uidmap lintian \
+	ca-certificates git patch dpkg-dev sbuild mmdebstrap uidmap iproute2 lintian \
 	build-essential dkms kmod openssl
 apt-get install -y -q --no-install-recommends \
 	${KERNEL_SUITE:+-t "$KERNEL_SUITE"} linux-headers-amd64

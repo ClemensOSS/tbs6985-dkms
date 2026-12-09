@@ -277,7 +277,7 @@ root); sbuild needs a privileged container:
 ```sh
 git clone https://github.com/ClemensOSS/tbs6985-dkms.git /tmp/tbs6985-ci
 cd /tmp/tbs6985-ci
-docker run --rm --privileged -v "$PWD":/src -w /src debian:trixie \
+docker run --rm -t --privileged -v "$PWD":/src -w /src debian:trixie \
     sh ci/build.sh trixie-backports pinned
 ```
 
