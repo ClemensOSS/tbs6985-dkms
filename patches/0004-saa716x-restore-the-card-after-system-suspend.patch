@@ -1,3 +1,21 @@
+From: ClemensOSS <opentvviewer@protonmail.com>
+Subject: saa716x: restore the card after system suspend
+
+The driver had no PM callbacks. In S3 the card loses power; the PCI core
+restores the config space, but the bridge (clocks, I2C cores, GPIO, TS
+routing, DMA) and the frontends stayed in their power-on reset state, so
+the card did nothing after resume.
+
+Suspend stops running DMA and suspends the frontends. Resume redoes the
+probe-time hardware init (CGU, jetpack core, I2C, TS routing), resumes the
+frontends with dvb_frontend_resume() (which retunes) and restarts the
+streams that were running. Tested on a TBS 6985; the other boards get the
+same bridge resume, their frontends' resume is untested.
+
+Forwarded: no
+Comment: candidate for s-moch/linux-saa716x, independent of the TBS 6985.
+Last-Update: 2026-12-09
+
 diff --git a/saa716x_adap.c b/saa716x_adap.c
 index 879b902..80b8614 100644
 --- a/saa716x_adap.c

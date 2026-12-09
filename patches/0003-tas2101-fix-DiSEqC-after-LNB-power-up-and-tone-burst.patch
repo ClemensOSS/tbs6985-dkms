@@ -1,3 +1,20 @@
+From: ClemensOSS <opentvviewer@protonmail.com>
+Subject: tas2101: fix DiSEqC after LNB power-up and the tone burst
+
+dvb-core switches the LNB supply off when the frontend is closed, and
+applications send DiSEqC ~15 ms after FE_SET_VOLTAGE. That is too early
+for the supply and a freshly powered switch: a DiSEqC 1.0 switch ignored
+the command and stayed on port A. Wait lnb_powerup_ms (module parameter,
+default 50) when the supply comes on; measured on a TBS 6985 with a
+DiSEqC 1.0 switch: 30 ms 0/15, 35 ms 14/15, 40 ms 15/15 tunes on port B.
+
+Also fix the operator precedence in tas2101_diseqc_send_burst(), which
+always sent burst A and dropped the 13/18 V selection while sending it.
+
+Forwarded: no
+Comment: candidate for tbsdtv/linux_media.
+Last-Update: 2026-12-09
+
 diff --git a/tas2101.c b/tas2101.c
 index 051e52e..86b5aa6 100644
 --- a/tas2101.c

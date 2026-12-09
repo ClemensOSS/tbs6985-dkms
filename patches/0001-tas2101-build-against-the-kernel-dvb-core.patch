@@ -1,3 +1,16 @@
+From: ClemensOSS <opentvviewer@protonmail.com>
+Subject: tas2101: build against the kernel's dvb-core
+
+tbsdtv/linux_media ships a modified dvb-core whose frontend ops have
+spi_read/spi_write/eeprom_read/eeprom_write (used by TBS's ECP3/EEPROM
+ioctls). The stock kernel dvb-core has no such ops, so drop them from
+tas2101, and include linux/version.h, which tas2101 uses for its
+LINUX_VERSION_CODE checks.
+
+Forwarded: not-needed
+Comment: only needed to build tas2101 outside the TBS media tree.
+Last-Update: 2026-12-09
+
 diff --git a/tas2101.c b/tas2101.c
 index ef2211d..051e52e 100644
 --- a/tas2101.c

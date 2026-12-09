@@ -27,7 +27,7 @@ Modules: `saa716x_core`, `saa716x_budget`, `tas2101`, `av201x`, installed to
 | System | Status |
 |---|---|
 | Debian 13 (trixie) with the trixie-backports kernel | maintained, built in CI |
-| Debian 13 with its stock 6.12 kernel | not supported: the sources need a 7.x kernel |
+| Debian 13 with its stock 6.12 kernel | not supported: the sources follow the current kernel series |
 | Debian testing / unstable | not in CI yet (planned) |
 | other distributions | not packaged, see the DKMS and manual installs below |
 
@@ -186,6 +186,20 @@ bridge and the demods/tuners, restores LNB voltage and tone, retunes the
 frontends that were open and restarts their streams; applications keep
 running. Unused tuners stay asleep with their LNB supply off.
 
+## Patches and upstream status
+
+`src/` is upstream plus these patches; each one documents itself in a
+[DEP-3](https://dep-team.pages.debian.net/deps/dep3/) header.
+
+| Patch | Upstream | Status |
+|---|---|---|
+| 0001 tas2101: build against the kernel's dvb-core | tbsdtv/linux_media | not needed there (TBS ships its own dvb-core) |
+| 0002 saa716x_budget: add the TBS 6985 | s-moch/linux-saa716x | blocked: s-moch only uses mainline frontends; tas2101/av201x are not mainline |
+| 0003 tas2101: fix DiSEqC after LNB power-up and the tone burst | tbsdtv/linux_media | not sent yet |
+| 0004 saa716x: restore the card after system suspend | s-moch/linux-saa716x | not sent yet |
+| 0005 tas2101: add suspend and resume | tbsdtv/linux_media | not sent yet |
+| 0006 av201x: open the I2C gate in suspend and resume | tbsdtv/linux_media | not sent yet |
+
 ## Development
 
 ### Layout
@@ -230,7 +244,9 @@ SAA716X_BRANCH=saa716x-<series> ./fetch-upstream.sh && ./update-sources.sh
 ```
 
 `update-sources.sh` rebuilds `src/` from scratch, so changes go into
-`patches/`, never into `src/` alone. Later patches build on earlier ones
+`patches/`, never into `src/` alone. Each patch starts with a
+[DEP-3](https://dep-team.pages.debian.net/deps/dep3/) header (description,
+`Forwarded:` upstream status, `Last-Update:`); keep it current. Later patches build on earlier ones
 (0003/0005 both touch `tas2101.c`, 0002/0004 `saa716x_budget.c`), so to
 change one (`P=patches/0004-...patch`):
 
@@ -241,7 +257,9 @@ for p in patches/*.patch; do [ "$p" = "$P" ] && break
 git add src                                       # stage that state
 patch -d src -p1 < $P                             # apply this patch
 $EDITOR src/...                                   # make the change
-git diff --src-prefix=a/ --dst-prefix=b/ --relative=src > $P
+{ sed '/^diff --git/,$d' $P                       # keep the header,
+  git diff --src-prefix=a/ --dst-prefix=b/ --relative=src; } > $P.new
+mv $P.new $P                                      # update the diff
 git reset -q src && ./update-sources.sh           # back to the full tree
 ```
 

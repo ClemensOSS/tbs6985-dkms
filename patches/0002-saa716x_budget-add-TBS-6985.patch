@@ -1,3 +1,19 @@
+From: ClemensOSS <opentvviewer@protonmail.com>
+Subject: saa716x_budget: add the TBS 6985
+
+Board code for the TBS 6985 (PCI subsystems 6985:0001 and 6985:0002,
+4x TAS2101 demod + 4x AV2012 tuner), ported from tbsdtv/linux_media:
+per-frontend demod reset and LNB power GPIOs, the tas2101/av201x configs
+and the TS port to VP/FGPI mapping. Subdevice 0002 is a later board
+revision that the old TBS driver ran with the same configuration. The
+TS mapping follows the TBS 6285, which both upstreams support.
+
+Forwarded: no
+Comment: s-moch/linux-saa716x only uses frontends that are in the mainline
+ kernel; tas2101 and av201x are not, so this cannot go there before they
+ are upstreamed.
+Last-Update: 2026-12-09
+
 diff --git a/saa716x_budget.c b/saa716x_budget.c
 index f4b7064..af47f4a 100644
 --- a/saa716x_budget.c

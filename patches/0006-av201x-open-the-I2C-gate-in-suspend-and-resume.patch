@@ -1,3 +1,18 @@
+From: ClemensOSS <opentvviewer@protonmail.com>
+Subject: av201x: open the I2C gate in suspend and resume
+
+The tuner sits behind the demod's I2C gate. dvb-core opens the gate around
+the tuner .init/.sleep on open and close, but dvb_frontend_suspend() and
+dvb_frontend_resume() do not, so the tuner sleep failed with NACKs and the
+re-init with timeouts ("frontend N resume failed: -110").
+
+Add tuner suspend/resume ops that open the gate. Unused tuners are skipped
+on suspend and put back to sleep after resume.
+
+Forwarded: no
+Comment: candidate for tbsdtv/linux_media.
+Last-Update: 2026-12-09
+
 diff --git a/av201x.c b/av201x.c
 index 6050653..b95f588 100644
 --- a/av201x.c

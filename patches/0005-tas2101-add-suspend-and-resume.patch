@@ -1,3 +1,18 @@
+From: ClemensOSS <opentvviewer@protonmail.com>
+Subject: tas2101: add suspend and resume
+
+After the power loss the demod is in reset and the LNB supply is off,
+while the driver still believed it on (lnb_on), so the resume could not
+power it up again. Resume resets the demod through the board's
+reset_demod hook and re-inits it, and clears the cached LNB and I2C gate
+state, so dvb_frontend_resume() powers the supply up again with the usual
+wait. A frontend that is not in use (put to sleep by dvb-core, or never
+opened) keeps its LNB off.
+
+Forwarded: no
+Comment: candidate for tbsdtv/linux_media. Needs 0003, which adds lnb_on.
+Last-Update: 2026-12-09
+
 diff --git a/tas2101.c b/tas2101.c
 index 86b5aa6..916244b 100644
 --- a/tas2101.c
