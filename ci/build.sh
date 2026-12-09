@@ -1,35 +1,41 @@
 #!/bin/sh
 # CI build. Run as root in a privileged Debian container with a tty (sbuild
-# needs user namespaces and /dev/console),
-# from a scratch checkout of the repository:
+# needs user namespaces and /dev/console), from a scratch checkout of the
+# repository; see "CI and releases" in README.md:
 #
-#   docker run --rm -t --privileged -v "$PWD":/src -w /src debian:trixie \
-#       sh ci/build.sh [KERNEL_SUITE [pinned|latest]]
+#   docker run --rm -t --privileged -v "$PWD":/src -w /src \
+#       -e DIST=trixie -e KERNEL_SUITE=trixie-backports -e UPSTREAM=pinned \
+#       debian:trixie sh ci/build.sh
 #
-# KERNEL_SUITE is the apt suite to take the kernel headers from, e.g.
-# trixie-backports; empty means the container's own suite.
+# Settings (environment), as in ci/targets.json:
+#   DIST          release to build for: the sbuild chroot (default: the
+#                 container's VERSION_CODENAME)
+#   KERNEL_SUITE  apt suite for the kernel headers, e.g. trixie-backports
+#                 (default: the container's own sources)
+#   UPSTREAM      pinned: re-fetch the upstream commits in src/SOURCES and
+#                 fail unless they reproduce the committed src/ (default);
+#                 latest: rebuild src/ from the newest upstream commits;
+#                 none: build the committed src/ as is
 #
-#  1. Fetch upstream and regenerate src/: "pinned" (default) fetches the
-#     commits in src/SOURCES and fails unless the result matches the
-#     committed src/; "latest" fetches the newest upstream commits.
-#  2. Build the source and binary package with sbuild in a clean chroot of
-#     the container's release, into out/, and run lintian on it.
+#  1. Fetch upstream and regenerate src/ (UPSTREAM).
+#  2. Build the source and binary package with sbuild in a clean DIST chroot,
+#     into out/, and run lintian on it.
 #  3. Install the .deb and build the modules with DKMS against the newest
-#     kernel headers of KERNEL_SUITE, then once more with plain kbuild (the
-#     "without DKMS" install in README.md).
+#     kernel headers, then once more with plain kbuild (the "without DKMS"
+#     install in README.md).
 set -eu
 
-KERNEL_SUITE=${1:-}
-UPSTREAM=${2:-pinned}
 export DEBIAN_FRONTEND=noninteractive
 . /etc/os-release
-DIST=${VERSION_CODENAME:-sid}
+DIST=${DIST:-$VERSION_CODENAME}
+KERNEL_SUITE=${KERNEL_SUITE:-}
+UPSTREAM=${UPSTREAM:-pinned}
 
 group() { echo "::group::$*"; }
 endgroup() { echo "::endgroup::"; }
 
 group "Install build tools and kernel headers"
-if [ -n "$KERNEL_SUITE" ] && [ "$KERNEL_SUITE" != "$DIST" ]; then
+if [ -n "$KERNEL_SUITE" ]; then
 	cat > /etc/apt/sources.list.d/ci-kernel.sources <<EOF
 Types: deb
 URIs: http://deb.debian.org/debian
@@ -49,7 +55,7 @@ endgroup
 git config --global --add safe.directory "$PWD"
 VERSION=$(dpkg-parsechangelog -SVersion)
 KVER=$(ls /usr/src | sed -n 's/^linux-headers-\(.*-amd64\)$/\1/p' | sort -V | tail -n 1)
-echo "tbs6985-dkms $VERSION on $PRETTY_NAME, kernel headers $KVER, upstream $UPSTREAM"
+echo "tbs6985-dkms $VERSION for $DIST ($PRETTY_NAME), kernel headers $KVER, upstream $UPSTREAM"
 
 group "Fetch upstream ($UPSTREAM) and regenerate src/"
 case "$UPSTREAM" in
@@ -66,6 +72,9 @@ latest)
 	./fetch-upstream.sh
 	./update-sources.sh
 	git diff --stat -- src
+	;;
+none)
+	echo "building the committed src/"
 	;;
 *)
 	echo "unknown upstream mode: $UPSTREAM" >&2

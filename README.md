@@ -28,7 +28,7 @@ Modules: `saa716x_core`, `saa716x_budget`, `tas2101`, `av201x`, installed to
 |---|---|
 | Debian 13 (trixie) with the trixie-backports kernel | maintained, built in CI |
 | Debian 13 with its stock 6.12 kernel | not supported: the sources follow the current kernel series |
-| Debian testing / unstable | not in CI yet (planned) |
+| Debian testing / unstable | built in CI, untested on hardware |
 | other distributions | not packaged, see the DKMS and manual installs below |
 
 This repository normally follows the Debian backports kernel: when
@@ -212,7 +212,7 @@ running. Unused tuners stay asleep with their LNB supply off.
 | `dkms/` | `Kbuild`, `dkms.conf.in`, `stage.sh` (stages the `/usr/src` tree) |
 | `debian/` | Debian packaging (`tbs6985-dkms_<ver>_all.deb`) |
 | `install.sh` | direct DKMS install without a .deb (don't mix with the .deb) |
-| `ci/build.sh`, `.github/workflows/` | CI: re-fetches upstream, builds the package with sbuild and the modules, in a Debian container |
+| `ci/`, `.github/workflows/` | CI: build targets (`ci/targets.json`) and the build script, see CI and releases |
 
 ### Updating
 
@@ -265,19 +265,29 @@ git reset -q src && ./update-sources.sh           # back to the full tree
 
 ### CI and releases
 
-`.github/workflows/build.yml` runs `ci/build.sh` in a `debian:trixie`
-container on every push and pull request, and weekly:
+`.github/workflows/build.yml` runs `ci/build.sh` in a Debian container for
+each target in `ci/targets.json`, on every push and pull request, and
+weekly:
 
-1. Re-fetches the upstream commits pinned in `src/SOURCES`, regenerates
-   `src/` and fails if it differs from the committed one.
-2. Builds the source and binary package with `sbuild` in a clean trixie
-   chroot and runs lintian.
+| Target | Container | Kernel headers | Upstream |
+|---|---|---|---|
+| Debian stable | `debian:trixie` | trixie-backports | pinned commits re-fetched, must reproduce `src/` |
+| Debian testing (build only) | `debian:testing` | testing | committed `src/` |
+| Debian unstable (build only) | `debian:sid` | unstable | committed `src/` |
+| Debian stable, weekly and manual runs only | `debian:trixie` | trixie-backports | newest upstream commits |
+
+Each build:
+
+1. Fetches upstream as listed and regenerates `src/`.
+2. Builds the source and binary package with `sbuild` in a clean chroot of
+   the target release and runs lintian.
 3. Installs the .deb and builds the modules with DKMS against the newest
-   trixie-backports kernel headers, and once more without DKMS.
+   kernel headers of the target, and once more without DKMS.
 
-The weekly and manual runs also build from the newest upstream commits
-("upstream latest"), which shows when upstream changed in a way that breaks a
-patch or the build. The package is kept as a workflow artifact.
+The testing and unstable builds only show that the driver compiles against
+those kernels; nobody runs them on hardware. The newest-upstream build shows
+when upstream changed in a way that breaks a patch or the build. Each
+target's package is kept as a workflow artifact.
 
 To release, add a `debian/changelog` entry (`dch -v <version>`), commit,
 then tag and push:
@@ -295,8 +305,9 @@ root); sbuild needs a privileged container:
 ```sh
 git clone https://github.com/ClemensOSS/tbs6985-dkms.git /tmp/tbs6985-ci
 cd /tmp/tbs6985-ci
-docker run --rm -t --privileged -v "$PWD":/src -w /src debian:trixie \
-    sh ci/build.sh trixie-backports pinned
+docker run --rm -t --privileged -v "$PWD":/src -w /src \
+    -e DIST=trixie -e KERNEL_SUITE=trixie-backports -e UPSTREAM=pinned \
+    debian:trixie sh ci/build.sh
 ```
 
 ## Contributing
@@ -304,9 +315,19 @@ docker run --rm -t --privileged -v "$PWD":/src -w /src debian:trixie \
 Contributions are welcome: bug fixes, packaging for other distributions
 (e.g. Arch, Fedora/akmods, Ubuntu), and support for other cards that can reuse
 these drivers (SAA716x bridge boards, TAS2101/AV201x frontends). I only
-actively maintain the Debian package (stable with the backports kernel,
-later testing/unstable), so packaging for other systems needs someone to
-keep it working.
+actively maintain the Debian package for stable with the backports kernel
+(testing and unstable are built in CI, but untested), so packaging for other
+systems needs someone to keep it working.
+
+## AI usage
+
+All modifications and additions in this repository were made with an AI
+coding assistant (Claude, by Anthropic, in Claude Code): the patches in
+`patches/`, the packaging, the scripts, CI and this documentation. The
+maintainer directed the work and tested the results on a TBS 6985. The
+upstream sources in `src/` come from the projects named above; only the
+changes in `patches/` are AI-written. Commits made with the assistant carry
+a `Co-Authored-By: Claude` trailer.
 
 ## Known gaps
 

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "stable",
+    "name": "Debian stable, backports kernel",
+    "image": "debian:trixie",
+    "dist": "trixie",
+    "kernel_suite": "trixie-backports",
+    "upstream": "pinned"
+  },
+  {
+    "id": "testing",
+    "name": "Debian testing (build only, untested)",
+    "image": "debian:testing",
+    "dist": "testing",
+    "kernel_suite": "",
+    "upstream": "none"
+  },
+  {
+    "id": "sid",
+    "name": "Debian unstable (build only, untested)",
+    "image": "debian:sid",
+    "dist": "sid",
+    "kernel_suite": "",
+    "upstream": "none"
+  },
+  {
+    "id": "stable-upstream-latest",
+    "name": "Debian stable, newest upstream commits",
+    "image": "debian:trixie",
+    "dist": "trixie",
+    "kernel_suite": "trixie-backports",
+    "upstream": "latest",
+    "scheduled_only": true
+  }
+]
