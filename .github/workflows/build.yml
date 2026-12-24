@@ -90,9 +90,19 @@ jobs:
             echo "tag $TAG does not match the package version:" out/*.deb >&2
             exit 1
           fi
+          # Keep Debian filenames intact, including tildes that GitHub renames.
+          (
+            cd out
+            files=( *.dsc *.tar.xz )
+            for file in *.deb; do
+              if [[ "$file" != *-dbgsym_* ]]; then files+=("$file"); fi
+            done
+            sha256sum "${files[@]}" > SHA256SUMS
+            tar -cf ../apt.tar SHA256SUMS "${files[@]}"
+          )
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$deb" --clobber
+            gh release upload "$TAG" "$deb" apt.tar --clobber
           else
-            gh release create "$TAG" "$deb" --title "tbs6985-dkms ${TAG#v}" \
+            gh release create "$TAG" "$deb" apt.tar --title "tbs6985-dkms ${TAG#v}" \
               --notes-file out/release-notes.md
           fi

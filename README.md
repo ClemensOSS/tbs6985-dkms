@@ -67,8 +67,10 @@ The backports kernel is signed by Debian, so it boots with Secure Boot.
 ## Secure Boot
 
 With Secure Boot the kernel only loads signed modules. DKMS signs them with
-its own key (`/var/lib/dkms/mok.key`, created on the first DKMS build);
-enroll its certificate once:
+its own key (`/var/lib/dkms/mok.key`, created on the first DKMS build).
+After the first build, check `mokutil --test-key /var/lib/dkms/mok.pub`.
+If the certificate is missing from the enrolled keys, use
+[MOK Watch](https://github.com/ClemensOSS/mok-watch) or enroll it manually.
 
 ```sh
 sudo mokutil --import /var/lib/dkms/mok.pub   # asks for a one-time password
@@ -82,27 +84,32 @@ Pick one of the three ways; don't mix them.
 
 ### Debian package (recommended)
 
-Download `tbs6985-dkms_<version>_all.deb` from the
-[releases](https://github.com/ClemensOSS/tbs6985-dkms/releases), or build it
-yourself:
+On Trixie, boot the backports kernel and install its headers as described
+above. On Sid, install headers matching the running kernel. Add the
+[ClemensOSS APT repository](https://clemensoss.github.io/apt/) for your suite.
+
+```sh
+sudo apt install tbs6985-dkms
+dkms status
+```
+
+With Secure Boot enabled, follow the [enrollment steps](#secure-boot) after
+the first DKMS build. Then load the driver and check for the adapters.
+
+```sh
+sudo modprobe saa716x_budget
+ls /dev/dvb/
+```
+
+APT upgrades the driver with the rest of the system. Remove it with
+`sudo apt remove tbs6985-dkms`.
+
+To build the Debian package yourself, use the matching APT source.
 
 ```sh
 sudo apt install build-essential debhelper dkms
-git clone https://github.com/ClemensOSS/tbs6985-dkms.git
-cd tbs6985-dkms
-dpkg-buildpackage -b -us -uc          # writes ../tbs6985-dkms_<version>_all.deb
+apt source --build tbs6985-dkms
 ```
-
-Install it, which builds the modules with DKMS for the installed kernels,
-and load the driver:
-
-```sh
-sudo apt install ./tbs6985-dkms_<version>_all.deb
-sudo modprobe saa716x_budget
-```
-
-Upgrade by installing a newer .deb; remove with
-`sudo apt remove tbs6985-dkms`.
 
 ### DKMS without the Debian package
 
@@ -298,6 +305,11 @@ git tag -a v<version> -m "tbs6985-dkms <version>" && git push origin v<version>
 
 CI then creates the GitHub release from the changelog entry, with the .deb
 attached. The tag must match the changelog version.
+
+Future tagged builds also attach `apt.tar` for the
+[APT archive](https://github.com/ClemensOSS/apt#publish-another-package).
+It preserves Debian filenames, source packages, binary packages and SHA-256
+checksums. Debug symbols and build logs stay in CI.
 
 To run the CI build locally, use a fresh clone (the container works on it as
 root); sbuild needs a privileged container:
